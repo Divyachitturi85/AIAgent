@@ -2,6 +2,7 @@ import { motion } from 'framer-motion';
 import { Bot, Zap, Shield, Brain, Sparkles } from 'lucide-react';
 import { authApi } from '../api/client';
 import toast from 'react-hot-toast';
+import axios from 'axios';
 
 const features = [
   { icon: Brain, label: 'AI Email Intelligence', desc: 'Summarize, classify & prioritize your inbox automatically' },
@@ -15,8 +16,22 @@ export function LoginPage() {
     try {
       const data = await authApi.getGoogleLoginUrl();
       window.location.href = data.auth_url;
-    } catch {
-      toast.error('Failed to connect to authentication server. Please check if the backend is running.');
+    } catch (err) {
+      if (axios.isAxiosError(err)) {
+        if (!err.response) {
+          toast.error(
+            'Cannot reach the backend API at localhost:8000. Start it with: make dev-backend',
+          );
+          return;
+        }
+        if (err.response.status === 503) {
+          toast.error(
+            'Google OAuth is not configured yet. Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET to .env',
+          );
+          return;
+        }
+      }
+      toast.error('Login failed. Check the backend logs for details.');
     }
   };
 

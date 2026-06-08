@@ -1,7 +1,12 @@
-from pydantic_settings import BaseSettings
-from pydantic import AnyHttpUrl
-from typing import List, Optional
-import os
+from pathlib import Path
+from pydantic_settings import BaseSettings, SettingsConfigDict
+from typing import List
+
+# Load .env from project root (ai-executive-assistant/.env), not only backend/
+_PROJECT_ROOT = Path(__file__).resolve().parents[3]
+_ENV_FILE = _PROJECT_ROOT / ".env"
+if not _ENV_FILE.exists():
+    _ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
 
 
 class Settings(BaseSettings):
@@ -70,19 +75,36 @@ class Settings(BaseSettings):
     BRIEFING_MINUTE: int = 0
     WEEKLY_REPORT_DAY: int = 0  # Monday
     
-    # CORS
+    # CORS — include common Vite dev ports (5173 may shift to 5174 if busy)
     CORS_ORIGINS: List[str] = [
         "http://localhost:5173",
+        "http://localhost:5174",
+        "http://localhost:5175",
+        "http://127.0.0.1:5173",
+        "http://127.0.0.1:5174",
         "http://localhost:3000",
         "http://localhost:80",
     ]
     
-    # Frontend URL
+    # Frontend URL (must match the port Vite is running on for OAuth redirect)
     FRONTEND_URL: str = "http://localhost:5173"
-    
-    class Config:
-        env_file = ".env"
-        case_sensitive = True
+
+    model_config = SettingsConfigDict(
+        env_file=str(_ENV_FILE),
+        env_file_encoding="utf-8",
+        case_sensitive=True,
+        extra="ignore",
+    )
 
 
 settings = Settings()
+
+
+def is_google_oauth_configured() -> bool:
+    """True when real Google OAuth credentials are set (not placeholders)."""
+    client_id = settings.GOOGLE_CLIENT_ID.strip()
+    client_secret = settings.GOOGLE_CLIENT_SECRET.strip()
+    if not client_id or not client_secret:
+        return False
+    placeholders = ("your-google-client-id", "your-google-client-secret", "changeme")
+    return not any(p in client_id.lower() or p in client_secret.lower() for p in placeholders)

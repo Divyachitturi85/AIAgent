@@ -5,7 +5,7 @@ from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
-from app.core.config import settings
+from app.core.config import settings, is_google_oauth_configured
 from app.core.database import get_db
 from app.core.security import create_access_token, create_refresh_token, encrypt_google_tokens
 from app.models.user import User
@@ -38,10 +38,13 @@ def build_google_flow() -> Flow:
 @router.get("/google/login")
 async def google_login():
     """Redirect user to Google OAuth consent screen."""
-    if not settings.GOOGLE_CLIENT_ID:
+    if not is_google_oauth_configured():
         raise HTTPException(
             status_code=503,
-            detail="Google OAuth not configured. Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET.",
+            detail=(
+                "Google OAuth not configured. Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET "
+                "in ai-executive-assistant/.env (see .env.example)."
+            ),
         )
     flow = build_google_flow()
     auth_url, state = flow.authorization_url(

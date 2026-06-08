@@ -10,13 +10,16 @@ setup: ## Initial setup — copy env file
 	@echo "✅ Setup complete! Edit .env with your API keys"
 
 dev-backend: ## Start FastAPI development server
+	@echo "Starting backend on http://localhost:8000 (loads .env from project root)"
 	cd backend && venv/bin/uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 
 dev-frontend: ## Start React development server
+	@echo "Starting frontend — default http://localhost:5173 (5174 if 5173 is busy)"
 	cd frontend && npm run dev
 
 dev: ## Start full dev environment (backend + frontend in parallel)
-	make dev-backend & make dev-frontend
+	@echo "Starting backend + frontend. API: http://localhost:8000/api/docs"
+	$(MAKE) dev-backend & $(MAKE) dev-frontend & wait
 
 docker-up: ## Start all services with Docker Compose
 	docker compose up --build -d
